@@ -44,14 +44,48 @@ async function load(){
  if(clean(code)!==clean(RUNTIME)||getAddress(await ctor.token())!==getAddress(TOKEN))throw Error('This address does not match the verified VeilBid build and its mock token.');
  app=ctor;localStorage.setItem('veilbid-testnet-address',address);$('deploymentNote').textContent='Loaded a matching VeilBid testnet contract.';message('Contract loaded. Create a job or enter an existing job number.');
 }
+function errorDetail(e){
+ const inner=e?.info?.error?.data?.originalError??e?.data?.originalError??e?.info?.error??e?.error??e;
+ const code=inner?.code??e?.code;
+ if(code===4001||code==='ACTION_REJECTED')return 'Wallet request was cancelled.';
+ const raw=inner?.message??e?.revert?.name??e?.shortMessage??e?.message??'Action did not complete.';
+ const clean=String(raw).split(/\s*\(action=|\s*\(error=|\s*\(transaction=/)[0].replace(/0x[0-9a-f]{66,}/gi,'[data omitted]').slice(0,180);
+ return (code==null?'':'['+code+'] ')+clean;
+}
 async function deploy(){
  await checkNetwork();if(!signer)throw Error('Reconnect your wallet.');
- if(await provider.getBalance(account)===0n)throw Error('This wallet has no test BNB for gas.');
- if(await provider.getCode(TOKEN)==='0x')throw Error('The official mock cUSDC is not visible at the configured address.');
- message('Confirm deployment in your testnet wallet. Only test BNB gas is used.');
- const deployed=await new ContractFactory(ABI,BYTECODE,signer).deploy(TOKEN);
- receiptLink(deployed.deploymentTransaction().hash);
- await deployed.waitForDeployment();$('address').value=await deployed.getAddress();await load();
+ const from=account, key='veilbid-deploy-hash:'+from.toLowerCase();
+ const verify=async hash=>{
+  receiptLink(hash);
+  message('Deployment submitted; waiting for BNB testnet confirmation. Do not deploy again.');
+  let receipt;
+  try{receipt=await provider.waitForTransaction(hash,1,90000);}catch{throw Error('Transaction not confirmed yet. Check the explorer link before retrying.');}
+  if(!receipt)throw Error('Transaction not confirmed yet. Check the explorer link before retrying.');
+  if(receipt.status!==1||!receipt.contractAddress){localStorage.removeItem(key);throw Error('BNB testnet recorded a failed deployment. Check the transaction link.');}
+  $('address').value=receipt.contractAddress;
+  localStorage.setItem('veilbid-testnet-address',receipt.contractAddress);
+  await load();
+ };
+ const existing=localStorage.getItem(key);
+ if(existing&&/^0x[0-9a-f]{64}$/i.test(existing))return verify(existing);
+ message('Checking deployment against the wallet’s BNB Testnet connection.');
+ let tx;
+ try{
+  if(await provider.getBalance(from)===0n)throw Error('This wallet has no test BNB for gas.');
+  if(await provider.getCode(TOKEN)==='0x')throw Error('The official mock cUSDC is not visible at the configured address.');
+  const {data}=await new ContractFactory(ABI,BYTECODE).getDeployTransaction(TOKEN);
+  tx={from,data,value:'0x0'};
+  const gas=BigInt(await wallet.request({method:'eth_estimateGas',params:[tx]}));
+  tx.gas='0x'+((gas*120n+99n)/100n).toString(16);
+ }catch(e){throw Error('Preflight failed: '+errorDetail(e));}
+ await checkNetwork();if(await signer.getAddress()!==from)throw Error('Wallet account changed. Reconnect and retry.');
+ message('Review the contract deployment in your wallet. Only test BNB gas is used.');
+ let hash;
+ try{hash=await wallet.request({method:'eth_sendTransaction',params:[tx]});}
+ catch(e){throw Error('Wallet deployment request: '+errorDetail(e));}
+ if(typeof hash!=='string'||!/^0x[0-9a-f]{64}$/i.test(hash))throw Error('Wallet returned no transaction hash. Check its Activity before retrying.');
+ localStorage.setItem(key,hash);
+ return verify(hash);
 }
 async function relayer(){
  if(!sdk){
@@ -87,7 +121,7 @@ async function info(){
  describe('Winner',Number(d.stage)===3||Number(d.stage)===4?d.winner:'Not awarded'));
  return d;
 }
-function bind(id,fn){$(id).onclick=async()=>{if(waiting)return;waiting=true;$(id).disabled=true;try{await fn();}catch(e){message(e?.code===4001||e?.code==='ACTION_REJECTED'?'Wallet request was cancelled.':e?.revert?.name||e?.shortMessage||e?.message||'Action did not complete.');}finally{waiting=false;$(id).disabled=false;}};}
+function bind(id,fn){$(id).onclick=async()=>{if(waiting)return;waiting=true;$(id).disabled=true;try{await fn();}catch(e){message(errorDetail(e));}finally{waiting=false;$(id).disabled=false;}};}
 import {IMMUTABLES} from './build.mjs';
 export function setup(){
  if(inited)return;inited=true;
