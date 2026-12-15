@@ -113,7 +113,7 @@ async function encrypted(id){
  if(!/^\d{1,13}(\.\d{1,8})?$/.test(raw))throw Error('Enter a positive token amount.');
  const n=parseUnits(raw,Number(await token().decimals()));
  if(n<=0n||n>18446744073709551615n)throw Error('Token amount is outside the supported range.');
- const input=(await relayer()).createEncryptedInput(await app.getAddress(),account);input.add64(n);
+ const input=(await relayer()).createEncryptedInput(getAddress(await app.getAddress()),getAddress(account));input.add64(n);
  message('Encrypting on this device. Review the next request in your test wallet.');
  return input.encrypt();
 }

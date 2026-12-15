@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 let model=makeSandbox();
 function show(mode){
  for(const key of ['sandbox','chain']){$(key).hidden=mode!==key;$(key+'Tab').setAttribute('aria-pressed',String(mode===key));}
- if(mode==='chain') import('./chain.mjs?v=wasm3').then(m=>m.setup()).catch(()=>{$('status').textContent='Testnet component could not be loaded. Refresh to try again.';});
+ if(mode==='chain') import('./chain.mjs?v=checksum4').then(m=>m.setup()).catch(()=>{$('status').textContent='Testnet component could not be loaded. Refresh to try again.';});
 }
 function render(){
  const d=describe(model);
