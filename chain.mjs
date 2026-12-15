@@ -90,7 +90,14 @@ async function deploy(){
 async function relayer(){
  if(!sdk){
   const {initSDK,createInstance,SepoliaConfig}=await import('./relayer-sdk-js.js');
-  await initSDK({thread:0});
+  const loadWasm=async name=>{
+   const url=new URL('./'+name,import.meta.url);
+   const res=await fetch(url);
+   if(!res.ok)throw Error('Encryption file '+name+' unavailable (HTTP '+res.status+').');
+   return new Uint8Array(await res.arrayBuffer());
+  };
+  const [tfheParams,kmsParams]=await Promise.all([loadWasm('tfhe_bg.wasm'),loadWasm('kms_lib_bg.wasm')]);
+  await initSDK({thread:0,tfheParams,kmsParams});
   sdk=await createInstance({...SepoliaConfig, chainId:97, network:{request:({method,params})=>provider.send(method,params??[])},
    aclContractAddress:'0x9Adac873Ae2f737AF011f0778305Cff0B220ac36',
    kmsContractAddress:'0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB',
