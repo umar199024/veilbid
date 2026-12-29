@@ -6,9 +6,12 @@ Inspired by telecom field operations, VeilBid demonstrates how a buyer can fund 
 
 ## Try VeilBid
 
-- [Watch the recorded demo (2:17)](https://youtu.be/TfpgpoWo4Xc)
+- [Updated combined demo (3 minutes)](https://youtu.be/_ye2kCpH-5M)
+- [Original recorded demo](https://youtu.be/TfpgpoWo4Xc)
 - [Live application](https://umar199024.github.io/veilbid/)
 - [HackQuest submission](https://www.hackquest.io/projects/VeilBid-Buuhi1)
+- [Updated X announcement](https://x.com/azrarm/status/2138020816768102849)
+- [Original X thread](https://x.com/azrarm/status/2135331666185117792)
 - [Source archive](./VeilBid-source.zip)
 
 ## Demonstration modes
@@ -36,7 +39,7 @@ Inspired by telecom field operations, VeilBid demonstrates how a buyer can fund 
 - Mock confidential token: [`0xbD875FBC6048461f703691793049Da082CeF9e78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78)
 - Job #1: Demo fiber repair, 300 mock cUSDC budget, 15-minute bidding window.
 
-The recorded run followed one accepted quote (270 mock cUSDC) through encrypted funding, sealed bidding, winner verification and payout. A second attempted quote was not recorded. The guided sandbox illustrates the multi-bid scenario separately. Testnet token amounts are not real funds.
+The original recorded run followed one accepted quote (270 mock cUSDC) through encrypted funding, sealed bidding, winner verification and payout. A second attempted quote was not recorded in Job #1. Job #2 subsequently demonstrates two accepted sealed bids on testnet, as documented below. Testnet token amounts are not real funds.
 
 ### On-chain evidence
 
@@ -51,6 +54,22 @@ The recorded run followed one accepted quote (270 mock cUSDC) through encrypted 
 | 7. Close and compute | [Receipt](https://testnet.bscscan.com/tx/0x1572159dbaf1c1872d41fe37efeaa4ba624d631bdccfe1b9edf95fe629f5445c) |
 | 8. Verify winner proof | [Receipt](https://testnet.bscscan.com/tx/0x90e6d187adc3ff8186997c39391936df66871d7490b27c9507fd6176a76aa2a4) |
 | 9. Approve and pay | [Receipt](https://testnet.bscscan.com/tx/0xdc03d5f65d908cd0165e31cb7e0abbf19bcbf7bffa4297443dabac0c0c0b6259) |
+
+## Multi-contractor testnet run — Job #2
+
+On 29 December 2026 UTC (30 December UAE time), a second testnet job, **VeilBid multi-contractor fiber repair**, ran on the same contract. Two distinct invited contractors successfully submitted sealed quotes; the contract requested an FHE decision, verified the public winning-slot proof, recorded the winning wallet ending `a62FF`, and completed the mock cUSDC payout. The `Paid` event identifies the same winning wallet as `AwardRecorded`. No plaintext Job #2 quote amounts or budget are included in this proof section.
+
+All seven transactions returned successful receipts (status `0x1`) from BNB Smart Chain Testnet RPC. The last six emitted matching VeilBid events for job ID 2; the initial operator permission was granted on the mock confidential token. This establishes a real two-contractor testnet run, not just a sandbox demonstration. The separate no-qualifying-bid refund path has not yet been demonstrated.
+
+| Step | BNB testnet receipt |
+| --- | --- |
+| 1. Temporary escrow permission (`setOperator`) | [Receipt](https://testnet.bscscan.com/tx/0x28848b56cf4173e93dc6bc81959dec24075ea9502ee247ae836bbb45286dc69e) |
+| 2. Encrypted job funding (`JobCreated`, ID 2) | [Receipt](https://testnet.bscscan.com/tx/0x1e25fbb5cf765139b792140ef7423d06810fd3e86ca13afa1a4857ac20736470) |
+| 3. Contractor 1 (`BidSealed`, ID 2) | [Receipt](https://testnet.bscscan.com/tx/0x4079bd5c059c09123e51401c8d75465c439134a64b9fd2141dc0dcdd0e888910) |
+| 4. Contractor 2 (`BidSealed`, ID 2) | [Receipt](https://testnet.bscscan.com/tx/0xfbed29cf36fbf0502e2443f35a50d6cc62d9366b7657b866ee026adf1c79da25) |
+| 5. Close and compute (`DecisionRequested`, ID 2) | [Receipt](https://testnet.bscscan.com/tx/0x5455e4b89680195669b64b1b294280d392cbdadd37a78f3842e1da4ce0f19f49) |
+| 6. Winner proof (`PublicDecryptionVerified`, `AwardRecorded`, ID 2) | [Receipt](https://testnet.bscscan.com/tx/0xce0de5dc1f84594b4dad2c35aabe9ec2de0e6789ed09ee697e7e0a1711dc65c5) |
+| 7. Confidential payout (`Paid`, ID 2) | [Receipt](https://testnet.bscscan.com/tx/0x4f465de6c8337000d14ddf12923091f7bf4041c621a09300297c0a9b8306faf4) |
 
 ## Repository guide
 
@@ -74,7 +93,7 @@ Open `http://localhost:8000`. The sandbox works without a wallet. Testnet mode r
 
 ## Scope
 
-This is an early-stage hackathon and research prototype, not audited production software. Future testing should cover multiple accepted encrypted bids in a single testnet job, refund and failure cases, and security review. Never send mainnet funds or ignore a wallet security warning.
+This is an early-stage hackathon and research prototype, not audited production software. Future testing should cover the separate no-qualifying-bid refund path, additional failure cases, and security review. Never send mainnet funds or ignore a wallet security warning.
 
 Built for the [Zama Developer Program Season 6](https://www.zama.org/post/zama-developer-program-mainnet-season-6-build-confidential-finance-on-bnb-chain).
 
